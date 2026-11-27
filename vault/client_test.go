@@ -111,8 +111,8 @@ func TestAuthClient(test *testing.T) {
 	approleBackupConfig.WrapToken = wrappedSecretID.WrapInfo.Token
 
 	// first test error for mutual exclusivity
-	if err := authClient(approleBackupConfig, testutil.VaultClient); err == nil || err.Error() != "approle credentials absent" {
-		test.Errorf("expected error: approle credentials absent, actual: %s", err)
+	if err := authClient(approleBackupConfig, testutil.VaultClient); err == nil || err.Error() != "approle credentials ambiguous" {
+		test.Errorf("expected error: approle credentials ambiguous, actual: %s", err)
 	}
 
 	// then remove secret id for pull testing
@@ -147,6 +147,13 @@ func TestAuthClient(test *testing.T) {
 	azBackupConfig.VaultRole = ""
 	if err := authClient(azBackupConfig, testutil.VaultClient); err == nil || err.Error() != "no azure vault role specified" {
 		test.Errorf("expected error: no azure vault role specified, actual: %s", err)
+	}
+
+	// neither secret id nor wrap token
+	approleBackupConfig.VaultRole = testutil.RoleID
+	approleBackupConfig.WrapToken = ""
+	if err := authClient(approleBackupConfig, testutil.VaultClient); err == nil || err.Error() != "approle credentials absent" {
+		test.Errorf("expected error: approle credentials absent, actual: %s", err)
 	}
 
 	approleBackupConfig.VaultRole = ""

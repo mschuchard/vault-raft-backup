@@ -2,6 +2,7 @@
 - Fix token validation check.
 - Validate AppRole push and pull not simultaneously specified.
 - Fix log noise from test helpers.
+- Improve vault client configuration validation.
 
 ### 2.0.0
 - Support AppRole Pull and Push, Kubernetes, and Azure authentication engine methods.
