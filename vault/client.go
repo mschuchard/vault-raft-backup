@@ -26,7 +26,7 @@ func NewVaultClient(backupVaultConfig *util.VaultConfig) (*vault.Client, error) 
 		address = "http://127.0.0.1:8200"
 	} else {
 		// vault address validation
-		if url, err := url.ParseRequestURI(address); err != nil || len(url.Scheme) == 0 || len(url.Host) == 0 {
+		if parsedUrl, err := url.ParseRequestURI(address); err != nil || len(parsedUrl.Scheme) == 0 || len(parsedUrl.Host) == 0 {
 			log.Printf("%s is not a valid Vault server address", address)
 
 			// assign err if it is nil
@@ -93,6 +93,7 @@ func authClient(config *util.VaultConfig, client *vault.Client) error {
 	token := config.Token
 	authMount := config.AuthMount
 	vaultRole := config.VaultRole
+	secretID := config.SecretID
 	engine, err := config.Engine.New()
 	if err != nil {
 		log.Printf("invalid vault authentication engine %s specified", config.Engine)
@@ -103,9 +104,9 @@ func authClient(config *util.VaultConfig, client *vault.Client) error {
 	switch engine {
 	case enum.VaultToken:
 		// warn if ignored parameters were specified
-		if len(authMount) > 0 || len(vaultRole) > 0 {
+		if len(authMount) > 0 || len(vaultRole) > 0 || len(secretID) > 0 {
 			log.Print("ignored parameters were specified for Vault token authentication method")
-			log.Print("auth_mount and vault_role parameters are ignored for Vault token authentication")
+			log.Print("auth_mount, vault_role, and secret_id parameters are all ignored for Vault token authentication")
 		}
 
 		// validate vault token
@@ -175,7 +176,7 @@ func authClient(config *util.VaultConfig, client *vault.Client) error {
 
 		// mount path is always applied
 		loginOptions := []azure.LoginOption{azure.WithMountPath(authMount)}
-		// reconfig is only needed for non-default azure clouds (e.g. gov and china)
+		// resource is only needed for non-default azure clouds (e.g. gov and china)
 		if len(config.AzResource) > 0 {
 			// use explicitly specified azure resource url for authentication
 			log.Printf("using non-default Azure resource URL %s for authentication", config.AzResource)
@@ -202,7 +203,6 @@ func authClient(config *util.VaultConfig, client *vault.Client) error {
 		}
 
 		// initialize credentials and login for push and pull
-		secretID := config.SecretID
 		var appRoleSecretID approle.SecretID
 		var loginOptions []approle.LoginOption
 
@@ -211,14 +211,14 @@ func authClient(config *util.VaultConfig, client *vault.Client) error {
 		// both which is an error
 		case len(secretID) > 0 && len(config.WrapToken) > 0:
 			log.Print("both secret_id and wrap_token were specified for AppRole authentication; push and pull are mutually exclusive")
-			return errors.New("approle credentials absent")
+			return errors.New("approle credentials ambiguous")
 		// pull
 		case len(config.WrapToken) > 0:
 			appRoleSecretID = approle.SecretID{FromString: config.WrapToken}
 			loginOptions = append(loginOptions, approle.WithWrappingToken())
 		// push
 		case len(secretID) > 0:
-			appRoleSecretID = approle.SecretID{FromString: config.SecretID}
+			appRoleSecretID = approle.SecretID{FromString: secretID}
 		// neither which is obviously an error
 		default:
 			log.Print("one of secret_id or wrap_token must be specified for AppRole authentication")
