@@ -1,4 +1,4 @@
-### 2.0.1 (Next)
+### 2.0.1
 - Fix token validation check.
 - Validate AppRole push and pull not simultaneously specified.
 - Fix log noise from test helpers.

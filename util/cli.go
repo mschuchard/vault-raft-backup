@@ -15,7 +15,7 @@ func Cli() string {
 
 	// version output
 	if *version {
-		log.Print("2.0.0")
+		log.Print("2.0.1")
 		os.Exit(0)
 	}
 
